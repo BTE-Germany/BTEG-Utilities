@@ -66,6 +66,7 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
     private static final double MAX_DISTANCE = 6.0;
     private static final double MAX_POINT_DISTANCE_SQUARED = 0.65 * 0.65;
     private static final long MAX_PREVIEW_BLOCKS = 100_000;
+    private static final double MAX_EDIT_DISTANCE = 256.0;
     private final Map<UUID, EditState> editStates = new HashMap<>();
 
     @EventHandler
@@ -120,6 +121,11 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
 
         // Holding the standard WorldEdit wand enters the two-mode editor.
         if (player.getInventory().getItemInMainHand().getType() == Material.WOODEN_AXE) {
+            if (isTooFarFromSelection(player, region)) {
+                event.setCancelled(true);
+                player.sendMessage("§cYou must be within 256 blocks of the selection center to enter edit mode.");
+                return;
+            }
             event.setCancelled(true);
             EditState state = new EditState(session, player.getInventory().getHeldItemSlot());
             editStates.put(player.getUniqueId(), state);
@@ -200,9 +206,9 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
         state.pendingScrollInputs.clear();
 
         if (state.mode == Mode.MOVE) {
-            state.move[bestAxis] = Math.clamp(state.move[bestAxis] + (long) bestDirection * scrollAmount, -64, 64);
+            state.move[bestAxis] = Math.clamp(state.move[bestAxis] + (long) bestDirection * scrollAmount, -256, 256);
         } else if (state.mode == Mode.COPY) {
-            state.copy[bestAxis] = Math.clamp(state.copy[bestAxis] + (long) bestDirection * scrollAmount, -64, 64);
+            state.copy[bestAxis] = Math.clamp(state.copy[bestAxis] + (long) bestDirection * scrollAmount, -256, 256);
         } else {
             state.stack[bestAxis] = Math.clamp(state.stack[bestAxis] + (long) bestDirection * scrollAmount, -64, 64);
         }
@@ -220,8 +226,18 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
                 && action != Action.RIGHT_CLICK_AIR && action != Action.RIGHT_CLICK_BLOCK) return;
 
         event.setCancelled(true);
+        if (isTooFarFromSelection(event.getPlayer(), state.previewSelection)) {
+            event.getPlayer().sendMessage("§cSelection editing ended because you moved too far from the selection.");
+            stopEditing(event.getPlayer(), state);
+            return;
+        }
         flushScrollInputs(event.getPlayer(), state);
         if (action == Action.RIGHT_CLICK_AIR || action == Action.RIGHT_CLICK_BLOCK) {
+            refreshPreview(event.getPlayer(), state, true);
+            if (state.previewExceeded) {
+                event.getPlayer().sendMessage("§cThis edit exceeds the preview limit. Reduce it until the preview is visible before applying.");
+                return;
+            }
             if (state.mode == Mode.COPY) commitCopy(event.getPlayer(), state);
             else commit(event.getPlayer(), state);
         } else {
@@ -330,6 +346,10 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
     }
 
     private void commit(Player player, EditState state) {
+        if (state.previewExceeded) {
+            player.sendMessage("§cThis edit exceeds the preview limit. Reduce it until the preview is visible before applying.");
+            return;
+        }
         stopEditing(player, state);
         try {
             Region sourceRegion = state.previewSelection;
@@ -398,6 +418,11 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
                 if (state.selectionWatcher != null) state.selectionWatcher.cancel();
                 return;
             }
+            if (isTooFarFromSelection(player, state.previewSelection)) {
+                player.sendMessage("§cSelection editing ended because you moved too far from the selection.");
+                stopEditing(player, state);
+                return;
+            }
             refreshPreview(player, state, false);
         }, 1L, 2L);
     }
@@ -428,16 +453,23 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
         state.selectionSignature = signature;
         state.previewSelection = selection == null ? null : copyRegion(selection);
 
+        boolean exceededLimit = selection != null && previewExceedsLimit(selection, state);
+        boolean newlyExceeded = exceededLimit && !state.previewExceeded;
+        state.previewExceeded = exceededLimit;
+
         Object previewService = getPreviewService();
-        if (previewService == null) return;
+        if (previewService == null) {
+            if (newlyExceeded) player.sendMessage("§cPreview is too large to display; reduce the edit before applying it.");
+            return;
+        }
 
         Map<Location, BlockData> changes = Map.of();
-        boolean exceededLimit = false;
-        if (selection != null) {
+        if (selection != null && !exceededLimit) {
             try {
                 changes = createPreviewChanges(selection, state);
             } catch (PreviewLimitException exception) {
                 exceededLimit = true;
+                state.previewExceeded = true;
             } catch (RuntimeException exception) {
                 player.sendMessage("§cCould not evaluate the selection edit mask: " + exception.getMessage());
             }
@@ -453,7 +485,7 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
             BTEGUtilities.getPlugin().getLogger().warning("Could not update the SchematicBrush preview: " + exception.getMessage());
             closePreview(state);
         }
-        if (exceededLimit) player.sendMessage("§cPreview is too large to display; the edit can still be applied.");
+        if (exceededLimit && newlyExceeded) player.sendMessage("§cPreview is too large to display; reduce the edit before applying it.");
         else showMode(player, state);
     }
 
@@ -520,6 +552,36 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
         return blocks;
     }
 
+    private boolean previewExceedsLimit(Region region, EditState state) {
+        BlockVector3 baseOffset = switch (state.mode) {
+            case MOVE, STACK -> BlockVector3.at(state.move[0], state.move[1], state.move[2]);
+            case COPY -> BlockVector3.at(state.copy[0], state.copy[1], state.copy[2]);
+            case NORMAL -> BlockVector3.ZERO;
+        };
+        if (state.mode == Mode.COPY
+                && (baseOffset.equals(BlockVector3.ZERO) || state.acceptedCopies.contains(baseOffset))) return false;
+
+        BlockVector3 dimensions = region.getDimensions();
+        long translations = (long) (state.mode == Mode.STACK ? stackOffsets(state.stack[0], dimensions.x()).size() : 1)
+                * (state.mode == Mode.STACK ? stackOffsets(state.stack[1], dimensions.y()).size() : 1)
+                * (state.mode == Mode.STACK ? stackOffsets(state.stack[2], dimensions.z()).size() : 1);
+        long volume = region.getVolume();
+        return (translations > 1 && volume > MAX_PREVIEW_BLOCKS / translations)
+                || volume * translations > MAX_PREVIEW_BLOCKS;
+    }
+
+    private boolean isTooFarFromSelection(Player player, Region selection) {
+        if (selection == null) return false;
+        if (!BukkitAdapter.adapt(player.getWorld()).equals(selection.getWorld())) return true;
+        BlockVector3 minimum = selection.getMinimumPoint();
+        BlockVector3 maximum = selection.getMaximumPoint();
+        double centerX = (minimum.x() + maximum.x()) / 2.0 + 0.5;
+        double centerY = (minimum.y() + maximum.y()) / 2.0 + 0.5;
+        double centerZ = (minimum.z() + maximum.z()) / 2.0 + 0.5;
+        return player.getLocation().distanceSquared(new Location(player.getWorld(), centerX, centerY, centerZ))
+                > MAX_EDIT_DISTANCE * MAX_EDIT_DISTANCE;
+    }
+
     private BlockVector3 transformPosition(BlockVector3 position, Region region, EditState state) {
         int x = position.x();
         int y = position.y();
@@ -570,6 +632,10 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
     }
 
     private void commitCopy(Player player, EditState state) {
+        if (state.previewExceeded) {
+            player.sendMessage("§cThis edit exceeds the preview limit. Reduce it until the preview is visible before applying.");
+            return;
+        }
         Region sourceRegion = state.previewSelection;
         if (!(sourceRegion instanceof CuboidRegion) && !(sourceRegion instanceof Polygonal2DRegion)) {
             player.sendMessage("§cThe current selection is missing or is no longer a cuboid or polygon.");
@@ -832,6 +898,7 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
         private BukkitTask selectionWatcher;
         private BukkitTask selectionRestoreTask;
         private boolean suppressSelectionRefresh;
+        private boolean previewExceeded;
         private int lastVirtualSlot;
         private final List<TransformOp> transforms = new ArrayList<>();
         private final List<ScrollInput> pendingScrollInputs = new ArrayList<>();
