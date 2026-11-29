@@ -32,6 +32,8 @@ import org.bukkit.boss.BarColor;
 import org.bukkit.boss.BarStyle;
 import org.bukkit.boss.BossBar;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.EventPriority;
@@ -95,6 +97,7 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
             if (active.mode == Mode.NORMAL) {
                 stopEditing(player, active);
             } else {
+                applyEditInventory(player, active);
                 showMode(player, active);
                 refreshPreview(player, active, true);
             }
@@ -127,8 +130,9 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
                 return;
             }
             event.setCancelled(true);
-            EditState state = new EditState(session, player.getInventory().getHeldItemSlot());
+            EditState state = new EditState(session, player);
             editStates.put(player.getUniqueId(), state);
+            applyEditInventory(player, state);
             showMode(player, state);
             startPreview(player, state);
             return;
@@ -437,6 +441,42 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
             player.updateInventory();
             state.lastVirtualSlot = state.lockedSlot;
         });
+    }
+
+    private void applyEditInventory(Player player, EditState state) {
+        for (int slot = 0; slot < 9; slot++) player.getInventory().setItem(slot, null);
+        for (int slot = 27; slot < 36; slot++) player.getInventory().setItem(slot, null);
+        ItemStack modeAxe = new ItemStack(switch (state.mode) {
+            case MOVE -> Material.IRON_AXE;
+            case COPY -> Material.GOLDEN_AXE;
+            case STACK -> Material.DIAMOND_AXE;
+            case NORMAL -> Material.WOODEN_AXE;
+        });
+        ItemMeta meta = modeAxe.getItemMeta();
+        if (meta != null) {
+            meta.setDisplayName(switch (state.mode) {
+                case MOVE -> "§eMove Mode";
+                case COPY -> "§6Copy Mode";
+                case STACK -> "§bStack Mode";
+                case NORMAL -> "§fSelection Edit";
+            });
+            modeAxe.setItemMeta(meta);
+        }
+        player.getInventory().setItem(state.lockedSlot, modeAxe.clone());
+        player.getInventory().setItem(31, modeAxe);
+        player.getInventory().setHeldItemSlot(state.lockedSlot);
+        player.updateInventory();
+    }
+
+    private void restoreEditInventory(Player player, EditState state) {
+        for (int slot = 0; slot < 9; slot++) player.getInventory().setItem(slot, cloneItem(state.originalHotbar[slot]));
+        for (int slot = 27; slot < 36; slot++) player.getInventory().setItem(slot, cloneItem(state.originalBottomRow[slot - 27]));
+        player.getInventory().setHeldItemSlot(state.originalHeldSlot);
+        player.updateInventory();
+    }
+
+    private ItemStack cloneItem(ItemStack item) {
+        return item == null ? null : item.clone();
     }
 
     private void refreshPreview(Player player, EditState state, boolean force) {
@@ -763,9 +803,13 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
             state.modeBar.setVisible(false);
             state.modeBar = null;
         }
-        if (player.isOnline()) {
-            player.getInventory().setHeldItemSlot(state.lockedSlot);
-            player.updateInventory();
+        restoreEditInventory(player, state);
+    }
+
+    public void stopAllEditing() {
+        for (Map.Entry<UUID, EditState> entry : new ArrayList<>(editStates.entrySet())) {
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player != null) stopEditing(player, entry.getValue());
         }
     }
 
@@ -887,6 +931,9 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
 
     private static final class EditState {
         private final LocalSession session;
+        private final ItemStack[] originalHotbar = new ItemStack[9];
+        private final ItemStack[] originalBottomRow = new ItemStack[9];
+        private final int originalHeldSlot;
         private final int[] move = new int[3];
         private final int[] copy = new int[3];
         private final java.util.Set<BlockVector3> acceptedCopies = new java.util.HashSet<>();
@@ -910,10 +957,19 @@ public class SelectionEditorListener implements Listener, CommandExecutor, TabCo
         private BossBar modeBar;
         private Mode mode = Mode.MOVE;
 
-        private EditState(LocalSession session, int initialSlot) {
+        private EditState(LocalSession session, Player player) {
             this.session = session;
-            this.lastVirtualSlot = initialSlot;
-            this.lockedSlot = initialSlot;
+            this.originalHeldSlot = player.getInventory().getHeldItemSlot();
+            for (int slot = 0; slot < 9; slot++) {
+                this.originalHotbar[slot] = cloneItem(player.getInventory().getItem(slot));
+                this.originalBottomRow[slot] = cloneItem(player.getInventory().getItem(slot + 27));
+            }
+            this.lastVirtualSlot = 4;
+            this.lockedSlot = 4;
+        }
+
+        private static ItemStack cloneItem(ItemStack item) {
+            return item == null ? null : item.clone();
         }
     }
 

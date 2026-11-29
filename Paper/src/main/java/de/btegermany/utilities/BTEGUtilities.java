@@ -22,13 +22,14 @@ public final class BTEGUtilities extends JavaPlugin {
     public static final String PREFIX = "ᾠ§7 ";
 
     private final DndPlayersRegistry dndPlayersRegistry = new DndPlayersRegistry();
+    private SelectionEditorListener selectionEditorListener;
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(new PlayerJoinLeaveGamemode(this.dndPlayersRegistry), this);
         getServer().getPluginManager().registerEvents(new FadeFormEvent(), this);
         getServer().getPluginManager().registerEvents(new PlayerTeleport(), this);
-        SelectionEditorListener selectionEditorListener = new SelectionEditorListener();
+        selectionEditorListener = new SelectionEditorListener();
         getServer().getPluginManager().registerEvents(selectionEditorListener, this);
         Objects.requireNonNull(getCommand("editmask")).setExecutor(selectionEditorListener);
         Objects.requireNonNull(getCommand("editmask")).setTabCompleter(selectionEditorListener);
@@ -63,6 +64,7 @@ public final class BTEGUtilities extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (selectionEditorListener != null) selectionEditorListener.stopAllEditing();
         getComponentLogger().info(Component.text("Plugin disabled!", NamedTextColor.BLUE));
     }
 
