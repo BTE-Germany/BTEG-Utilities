@@ -88,13 +88,6 @@ commands:
     usage: //autoexpand <block[,block...]|auto|plot>
     aliases:
       - /autoexpand
-  editmask:
-    description: Sets or clears the temporary selection edit mask
-    usage: //editmask [FAWE mask expression]
-    aliases:
-      - /editmask
-      - emask
-      - /emask
   gradient:
     description: Applies a block gradient across or inward through a cuboid selection
     usage: //gradient [replace-blocks] <block[,block...]> <direction> [clean|grainy]

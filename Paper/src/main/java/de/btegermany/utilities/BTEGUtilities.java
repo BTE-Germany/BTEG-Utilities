@@ -3,7 +3,6 @@ package de.btegermany.utilities;
 import de.btegermany.utilities.commands.*;
 import de.btegermany.utilities.events.FadeFormEvent;
 import de.btegermany.utilities.events.PlayerJoinLeaveGamemode;
-import de.btegermany.utilities.events.SelectionEditorListener;
 import de.btegermany.utilities.events.PlayerTeleport;
 import de.btegermany.utilities.events.PluginMessageListener;
 import de.btegermany.utilities.events.SchematicTabCompleteListener;
@@ -22,17 +21,12 @@ public final class BTEGUtilities extends JavaPlugin {
     public static final String PREFIX = "ᾠ§7 ";
 
     private final DndPlayersRegistry dndPlayersRegistry = new DndPlayersRegistry();
-    private SelectionEditorListener selectionEditorListener;
 
     @Override
     public void onEnable() {
         getServer().getPluginManager().registerEvents(new PlayerJoinLeaveGamemode(this.dndPlayersRegistry), this);
         getServer().getPluginManager().registerEvents(new FadeFormEvent(), this);
         getServer().getPluginManager().registerEvents(new PlayerTeleport(), this);
-        selectionEditorListener = new SelectionEditorListener();
-        getServer().getPluginManager().registerEvents(selectionEditorListener, this);
-        Objects.requireNonNull(getCommand("editmask")).setExecutor(selectionEditorListener);
-        Objects.requireNonNull(getCommand("editmask")).setTabCompleter(selectionEditorListener);
         getServer().getPluginManager().registerEvents(new SchematicTabCompleteListener(), this);
 
         Objects.requireNonNull(getCommand("cover")).setExecutor(new CoverCommand());
@@ -64,7 +58,6 @@ public final class BTEGUtilities extends JavaPlugin {
 
     @Override
     public void onDisable() {
-        if (selectionEditorListener != null) selectionEditorListener.stopAllEditing();
         getComponentLogger().info(Component.text("Plugin disabled!", NamedTextColor.BLUE));
     }
 
