@@ -10,7 +10,7 @@ import de.btegermany.utilities.util.TabUtil;
 import de.btegermany.utilities.util.worldedit.Converter;
 import de.btegermany.utilities.util.worldedit.SelectionEditSession;
 import de.btegermany.utilities.util.worldedit.WorldEditUtil;
-import org.bukkit.Sound;
+import de.btegermany.utilities.util.SoundPlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -115,7 +115,7 @@ public class ArchCommand implements TabExecutor {
                 changed += fillVerticalGap(session, block, curvePoints[right], curvePoints[right - 1]);
             }
         }
-        player.playSound(player.getLocation(), Sound.ENTITY_EXPERIENCE_ORB_PICKUP, 1, 1);
+        SoundPlayer.playSuccess(player);
         player.sendMessage(BTEGUtilities.PREFIX + "Placed §6§l" + changed + " §r§7arch block(s).");
     }
 
