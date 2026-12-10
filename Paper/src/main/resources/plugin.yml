@@ -89,8 +89,8 @@ commands:
     aliases:
       - /autoexpand
   gradient:
-    description: Applies a block gradient across or inward through a cuboid selection
-    usage: //gradient [replace-blocks] <block[,block...]> <direction> [clean|grainy]
+    description: "Applies a block gradient; #hotbar inserts blocks left to right, skipping other items"
+    usage: //gradient [replace-blocks] <block|#hotbar[,block|#hotbar...]> <direction> [clean|grainy]
     aliases:
       - /gradient
 

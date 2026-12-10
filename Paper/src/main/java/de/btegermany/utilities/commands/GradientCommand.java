@@ -8,6 +8,7 @@ import com.sk89q.worldedit.regions.Polygonal2DRegion;
 import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.world.block.BlockState;
 import com.sk89q.worldedit.world.block.BlockType;
+import com.sk89q.worldedit.world.block.BlockTypes;
 import de.btegermany.utilities.BTEGUtilities;
 import de.btegermany.utilities.util.ExecutionGuard;
 import de.btegermany.utilities.util.TabUtil;
@@ -18,6 +19,7 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -42,7 +44,7 @@ public class GradientCommand implements TabExecutor {
         boolean hasTransition = args.length > 0 && (args[args.length - 1].equalsIgnoreCase("clean") || args[args.length - 1].equalsIgnoreCase("grainy"));
         int argumentCount = args.length - (hasTransition ? 1 : 0);
         if (argumentCount != 2 && argumentCount != 3) {
-            player.sendMessage(BTEGUtilities.PREFIX + "Usage: //gradient [replace-blocks] <block[,block...]> <direction> [clean|grainy]");
+            player.sendMessage(BTEGUtilities.PREFIX + "Usage: //gradient [replace-blocks] <block|#hotbar[,block|#hotbar...]> <direction> [clean|grainy]");
             return true;
         }
 
@@ -60,10 +62,23 @@ public class GradientCommand implements TabExecutor {
         try {
             for (String block : splitBlockList(listArg)) {
                 if (block.isBlank()) throw new IllegalArgumentException();
-                blocks.add(Converter.getBlockState(block, player));
+                if (block.equalsIgnoreCase("#hotbar")) {
+                    for (int slot = 0; slot < 9; slot++) {
+                        ItemStack item = player.getInventory().getItem(slot);
+                        if (item == null || item.getAmount() <= 0 || !item.getType().isBlock() || item.getType().isAir()) continue;
+                        BlockType type = BlockTypes.get(item.getType().getKey().toString());
+                        if (type != null) blocks.add(type.getDefaultState());
+                    }
+                } else {
+                    blocks.add(Converter.getBlockState(block, player));
+                }
             }
         } catch (RuntimeException exception) {
             player.sendMessage(BTEGUtilities.PREFIX + "§cInvalid gradient block list: " + listArg);
+            return true;
+        }
+        if (blocks.isEmpty()) {
+            player.sendMessage(BTEGUtilities.PREFIX + "§cThe gradient block list contains no valid blocks.");
             return true;
         }
 
@@ -134,7 +149,9 @@ public class GradientCommand implements TabExecutor {
         }
         String prefix = input.substring(0, lastSeparator + 1);
         String partialBlock = input.substring(lastSeparator + 1);
-        return TabUtil.getBlockPatternSuggestions(partialBlock, true).stream()
+        List<String> suggestions = new ArrayList<>(TabUtil.getBlockPatternSuggestions(partialBlock, true));
+        if ("#hotbar".startsWith(partialBlock.toLowerCase(Locale.ROOT))) suggestions.add("#hotbar");
+        return suggestions.stream()
                 .map(suggestion -> prefix + suggestion)
                 .toList();
     }
