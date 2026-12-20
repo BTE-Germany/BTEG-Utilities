@@ -1,6 +1,5 @@
 package de.btegermany.utilities.util;
 
-import com.destroystokyo.paper.MaterialSetTag;
 import de.btegermany.utilities.util.worldedit.Converter;
 import org.bukkit.Material;
 
@@ -42,9 +41,8 @@ public class TabUtil {
     }
 
     public static List<String> getWallBlocks(String arg) {
-        return MaterialSetTag.WALLS.getValues().stream()
-                .map(material -> material.toString().toLowerCase())
-                .filter(wallType -> wallType.contains(arg.toLowerCase()))
+        return getBlockPatternSuggestions(arg, false).stream()
+                .filter(block -> block.endsWith("_wall"))
                 .toList();
     }
 }

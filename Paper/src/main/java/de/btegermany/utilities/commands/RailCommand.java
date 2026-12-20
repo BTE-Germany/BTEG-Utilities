@@ -48,7 +48,6 @@ public class RailCommand implements TabExecutor {
             return true;
         }
 
-        String railwaySleepersMaterial = args.length >= 2 ? args[1] : "andesite_wall";
         BlockType middleBlockType;
         try {
             middleBlockType = Converter.getBlockType(args[0], player);
@@ -57,12 +56,21 @@ public class RailCommand implements TabExecutor {
             return true;
         }
 
-        boolean validRailwaySleepersMaterial = TabUtil.getWallBlocks(railwaySleepersMaterial).stream()
+        String railwaySleepersMaterial = args.length >= 2 ? args[1] : "andesite_wall";
+        BlockType railwaySleepersBlockType;
+        try {
+            railwaySleepersBlockType = Converter.getBlockType(railwaySleepersMaterial, player);
+        } catch (RuntimeException exception) {
+            player.sendMessage(BTEGUtilities.PREFIX + "§cInvalid railway sleepers block type: " + railwaySleepersMaterial);
+            return true;
+        }
+
+        /*boolean validRailwaySleepersMaterial = TabUtil.getWallBlocks(railwaySleepersMaterial).stream()
                 .anyMatch(wallType -> wallType.equalsIgnoreCase(railwaySleepersMaterial));
         if (!validRailwaySleepersMaterial) {
             player.sendMessage(BTEGUtilities.PREFIX + "§cInvalid railway sleepers block type: " + railwaySleepersMaterial);
             return true;
-        }
+        }*/
 
         String overheadLine = args.length >= 3 ? args[2].toLowerCase(Locale.ROOT) : "none";
         if (!(overheadLine.equals("n") || overheadLine.equals("none") || overheadLine.equals("y")
@@ -89,7 +97,7 @@ public class RailCommand implements TabExecutor {
                 this.createOverheadLines(session, playerDirection, middleBlockType, overheadLine);
             }
 
-            this.createRails(session, playerDirection, anvils, middleBlockType, railwaySleepersMaterial, inGround);
+            this.createRails(session, playerDirection, anvils, middleBlockType, railwaySleepersBlockType, inGround);
 
             SoundPlayer.playSuccess(player);
         });
@@ -97,7 +105,7 @@ public class RailCommand implements TabExecutor {
         return true;
     }
 
-    private void createRails(SelectionEditSession session, Direction playerDirection, BaseBlock anvils, BlockType middleBlockType, String railwaySleepersMaterial, boolean inGround) {
+    private void createRails(SelectionEditSession session, Direction playerDirection, BaseBlock anvils, BlockType middleBlockType, BlockType railwaySleepersType, boolean inGround) {
         BlockType[] placeholderBlocks = new BlockType[] {
                 Converter.getBlockType("light_gray_glazed_terracotta"),
                 Converter.getBlockType("red_glazed_terracotta"),
@@ -162,7 +170,6 @@ public class RailCommand implements TabExecutor {
         replaceSteps.add(new ReplaceArgs(new TypeOnlyMask(placeholderBlocks[1], placeholderBlocks[3], duplicatePlaceholder), anvils.toBlockState()));
 
         if (!inGround) {
-            BlockType railwaySleepersType = Converter.getBlockType(railwaySleepersMaterial);
             if (playerDirection.isHorizontal()) {
                 replaceSteps.addAll(List.of(
                     new ReplaceArgs(new TypeOnlyMask(placeholderBlocks[0]), railwaySleepersType.getDefaultState()
@@ -314,7 +321,7 @@ public class RailCommand implements TabExecutor {
             return emptyList();
         }
         return switch (args.length) {
-            case 1 -> TabUtil.getMaterialBlocks(args[0], true);
+            case 1 -> TabUtil.getBlockPatternSuggestions(args[0], true);
             case 2 -> TabUtil.getWallBlocks(args[1]);
             case 3 -> Arrays.asList("none", "glass", "tram_single", "tram_double");
             case 4 -> Arrays.asList("y", "n");

@@ -206,7 +206,7 @@ public class SideCommand implements TabExecutor {
         }
         // First argument: target
         return switch (args.length) {
-            case 1 -> TabUtil.getMaterialBlocks(args[0], true);
+            case 1 -> TabUtil.getBlockPatternSuggestions(args[0], true);
             case 2 -> TabUtil.getBlockPatternSuggestions(args[1], true);
 
             case 3 -> {
@@ -228,6 +228,7 @@ public class SideCommand implements TabExecutor {
                 if (lastIndex == 0) {
                     lastIndex += args[4].startsWith("!") ? 1 : 0;
                 }
+                //TODO: get blocks using WorldEdit (e.g. BlockFactory) -> support aliases
                 yield TabUtil.getMaterialBlocks(args[4].substring(lastIndex), args[4].substring(0, lastIndex), true);
             }
 
