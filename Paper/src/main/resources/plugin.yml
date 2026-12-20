@@ -5,7 +5,7 @@ authors: [ Leander, JaskerX ]
 website: bte-germany.de
 api-version: 1.18
 depend: [PlaceholderAPI]
-softdepend: [SchematicBrushReborn]
+softdepend: [SchematicBrushReborn, FastAsyncWorldEdit]
 
 commands:
   regionfile:

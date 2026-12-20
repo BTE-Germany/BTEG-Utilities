@@ -1,11 +1,13 @@
 package de.btegermany.utilities;
 
+import com.sk89q.worldedit.WorldEdit;
 import de.btegermany.utilities.commands.*;
 import de.btegermany.utilities.events.FadeFormEvent;
 import de.btegermany.utilities.events.PlayerJoinLeaveGamemode;
 import de.btegermany.utilities.events.PlayerTeleport;
 import de.btegermany.utilities.events.PluginMessageListener;
 import de.btegermany.utilities.events.SchematicTabCompleteListener;
+import de.btegermany.utilities.util.AliasBlockInputParser;
 import de.btegermany.utilities.util.DndPlayersRegistry;
 import de.btegermany.utilities.util.UtilitiesPlaceholderExpansion;
 import net.kyori.adventure.text.Component;
@@ -51,6 +53,10 @@ public final class BTEGUtilities extends JavaPlugin {
 
         if (Bukkit.getPluginManager().isPluginEnabled("PlaceholderAPI")) {
             new UtilitiesPlaceholderExpansion(this.dndPlayersRegistry).register();
+        }
+
+        if (Bukkit.getPluginManager().isPluginEnabled("FastAsyncWorldEdit")) {
+            WorldEdit.getInstance().getBlockFactory().register(new AliasBlockInputParser());
         }
 
         getComponentLogger().info(Component.text("Plugin enabled!", NamedTextColor.BLUE));
