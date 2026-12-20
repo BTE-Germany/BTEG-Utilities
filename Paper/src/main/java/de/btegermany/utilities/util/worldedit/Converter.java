@@ -2,7 +2,7 @@ package de.btegermany.utilities.util.worldedit;
 
 
 import com.sk89q.worldedit.WorldEdit;
-import com.sk89q.worldedit.extension.factory.parser.DefaultBlockParser;
+import com.sk89q.worldedit.extension.factory.BlockFactory;
 import com.sk89q.worldedit.extension.input.ParserContext;
 import com.sk89q.worldedit.world.block.BaseBlock;
 import com.sk89q.worldedit.world.block.BlockState;
@@ -16,14 +16,13 @@ import java.util.List;
 
 public class Converter {
     private Converter() {}
-    private static DefaultBlockParser defaultBlockParser;
     private static ParserContext defaultParserContext;
 
     /**
      * If there is a player it's recommended to use {@link #getBlockType(String pattern, Player player)}
      */
     public static BlockType getBlockType(String pattern) {
-        return getBlockParser().parseFromInput(normalizeBrackets(pattern), getParserContext()).getBlockType();
+        return getBlockFactory().parseFromInput(normalizeBrackets(pattern), getParserContext()).getBlockType();
     }
 
     public static BlockType getBlockType(@NotNull String pattern, Player player){
@@ -40,7 +39,7 @@ public class Converter {
      * {@link #getBaseBlock(String pattern, Player player)}.
      */
     public static BaseBlock getBaseBlock(String pattern) {
-        return getBlockParser().parseFromInput(normalizeBrackets(pattern), getParserContext());
+        return getBlockFactory().parseFromInput(normalizeBrackets(pattern), getParserContext());
     }
 
     public static BaseBlock getBaseBlock(@NotNull String pattern, Player player) {
@@ -80,7 +79,7 @@ public class Converter {
      * but that aren't actual usable blocks.
      */
     public static List<String> getBlockSuggestions(String pattern) {
-        return getBlockParser().getSuggestions(pattern, getParserContext())
+        return getBlockFactory().getSuggestions(pattern, getParserContext()).stream()
                 .filter(suggestion -> !suggestion.contains("__reserved__"))
                 .toList();
     }
@@ -93,11 +92,8 @@ public class Converter {
         return defaultParserContext;
     }
 
-    private static DefaultBlockParser getBlockParser() {
-        if (defaultBlockParser == null) {
-            defaultBlockParser = new DefaultBlockParser(WorldEdit.getInstance());
-        }
-        return defaultBlockParser;
+    private static BlockFactory getBlockFactory() {
+        return WorldEdit.getInstance().getBlockFactory();
     }
 
 }
