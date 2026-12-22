@@ -65,13 +65,6 @@ public class RailCommand implements TabExecutor {
             return true;
         }
 
-        /*boolean validRailwaySleepersMaterial = TabUtil.getWallBlocks(railwaySleepersMaterial).stream()
-                .anyMatch(wallType -> wallType.equalsIgnoreCase(railwaySleepersMaterial));
-        if (!validRailwaySleepersMaterial) {
-            player.sendMessage(BTEGUtilities.PREFIX + "§cInvalid railway sleepers block type: " + railwaySleepersMaterial);
-            return true;
-        }*/
-
         String overheadLine = args.length >= 3 ? args[2].toLowerCase(Locale.ROOT) : "none";
         if (!(overheadLine.equals("n") || overheadLine.equals("none") || overheadLine.equals("y")
                 || overheadLine.equals("glass") || overheadLine.equals("tram_single") || overheadLine.equals("tram_double"))) {

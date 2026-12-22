@@ -57,8 +57,9 @@ public class AliasBlockInputParser extends InputParser<BaseBlock> {
                                         // replace referenced with alias (substring instead of replace to prevent changes to properties)
                                         .map(s -> entry.getKey() + s.substring(entry.getValue().length())).toList());
                     } else {
-                        // no properties -> referenced block
+                        // no properties -> referenced block and alias
                         suggestions.add(entry.getValue());
+                        suggestions.add(entry.getKey());
                     }
                 });
 
