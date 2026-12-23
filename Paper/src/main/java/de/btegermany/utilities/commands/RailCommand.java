@@ -310,12 +310,12 @@ public class RailCommand implements TabExecutor {
 
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (!sender.hasPermission("bteg.builder")) {
+        if (!sender.hasPermission("bteg.builder") || !(sender instanceof Player player)) {
             return emptyList();
         }
         return switch (args.length) {
-            case 1 -> TabUtil.getBlockPatternSuggestions(args[0], true);
-            case 2 -> TabUtil.getWallBlocks(args[1]);
+            case 1 -> TabUtil.getBlockPatternSuggestions(args[0], true, player);
+            case 2 -> TabUtil.getWallBlocks(args[1], player);
             case 3 -> Arrays.asList("none", "glass", "tram_single", "tram_double");
             case 4 -> Arrays.asList("y", "n");
             default -> emptyList();

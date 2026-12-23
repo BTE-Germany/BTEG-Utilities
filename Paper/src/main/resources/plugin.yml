@@ -93,6 +93,9 @@ commands:
     usage: //gradient [replace-blocks] <block|#hotbar[,block|#hotbar...]> <direction> [clean|grainy]
     aliases:
       - /gradient
+  blockalias:
+    description: "Manage personal aliases for blocks"
+    usage: /blockalias add <referenced (original) block> <alias> | /blockalias remove <alias> | /blockalias info <alias>
 
 permissions:
   bteg.addnorm:

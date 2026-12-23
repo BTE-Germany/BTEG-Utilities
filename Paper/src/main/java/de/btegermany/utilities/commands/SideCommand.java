@@ -201,13 +201,13 @@ public class SideCommand implements TabExecutor {
 
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (!sender.hasPermission("bteg.builder")) {
+        if (!sender.hasPermission("bteg.builder") || !(sender instanceof Player player)) {
             return emptyList();
         }
         // First argument: target
         return switch (args.length) {
-            case 1 -> TabUtil.getBlockPatternSuggestions(args[0], true);
-            case 2 -> TabUtil.getBlockPatternSuggestions(args[1], true);
+            case 1 -> TabUtil.getBlockPatternSuggestions(args[0], true, player);
+            case 2 -> TabUtil.getBlockPatternSuggestions(args[1], true, player);
 
             case 3 -> {
                 if (!args[args.length - 1].isEmpty()) {

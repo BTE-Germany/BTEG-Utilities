@@ -135,12 +135,12 @@ public class ConnectCommand implements TabExecutor {
 
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (!sender.hasPermission("bteg.builder")) {
+        if (!sender.hasPermission("bteg.builder") || !(sender instanceof Player player)) {
             return emptyList();
         }
         // First argument: target
         if (args.length == 1) {
-            return TabUtil.getBlockPatternSuggestions(args[0], true);
+            return TabUtil.getBlockPatternSuggestions(args[0], true, player);
         }
 
         // Second argument: whether the lines should be a closed loop

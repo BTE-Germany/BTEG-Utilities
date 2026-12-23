@@ -170,8 +170,8 @@ public class ArchCommand implements TabExecutor {
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command,
                                                  @NotNull String alias, @NotNull String @NonNull [] args) {
-        if (!sender.hasPermission("bteg.builder")) return Collections.emptyList();
-        if (args.length == 1) return TabUtil.getBlockPatternSuggestions(args[0], true);
+        if (!sender.hasPermission("bteg.builder") || !(sender instanceof Player player)) return Collections.emptyList();
+        if (args.length == 1) return TabUtil.getBlockPatternSuggestions(args[0], true, player);
         if (args.length == 3) return List.of("up", "down");
         return Collections.emptyList();
     }

@@ -91,11 +91,11 @@ public class SurfaceLineCommand implements TabExecutor {
 
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (!sender.hasPermission("bteg.builder")) {
+        if (!sender.hasPermission("bteg.builder") || !(sender instanceof Player player)) {
             return Collections.emptyList();
         }
         if (args.length == 1) {
-            return TabUtil.getBlockPatternSuggestions(args[0], true);
+            return TabUtil.getBlockPatternSuggestions(args[0], true, player);
         }
         if (args.length == 2) {
             return Arrays.asList("top", "ground");

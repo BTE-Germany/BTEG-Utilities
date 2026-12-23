@@ -1,15 +1,17 @@
-package de.btegermany.utilities.util;
+package de.btegermany.utilities.alias;
 
 import com.sk89q.worldedit.WorldEdit;
 import com.sk89q.worldedit.extension.factory.parser.DefaultBlockParser;
 import com.sk89q.worldedit.extension.input.InputParseException;
 import com.sk89q.worldedit.extension.input.ParserContext;
+import com.sk89q.worldedit.extension.platform.Actor;
 import com.sk89q.worldedit.internal.registry.InputParser;
 import com.sk89q.worldedit.world.block.BaseBlock;
 import org.apache.commons.lang3.StringUtils;
 import org.bukkit.DyeColor;
 
 import java.util.*;
+import java.util.concurrent.ExecutionException;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -18,9 +20,11 @@ public class AliasBlockInputParser extends InputParser<BaseBlock> {
     private static final Map<String, String> DEFAULT_ALIASES = Arrays.stream(DyeColor.values())
             .map(color -> color.name().toLowerCase())
             .collect(Collectors.toMap("%s_slab"::formatted, "%s_wool_slab"::formatted));
+    private final BlockAliasRepository repository;
 
-    public AliasBlockInputParser() {
+    public AliasBlockInputParser(BlockAliasRepository repository) {
         super(WorldEdit.getInstance());
+        this.repository = repository;
     }
 
     @Override
@@ -29,7 +33,7 @@ public class AliasBlockInputParser extends InputParser<BaseBlock> {
         String inputBlock = blockAndProperties.block();
         String inputProperties = blockAndProperties.properties();
 
-        Optional<BaseBlock> optionalBlockReferencedByAlias = DEFAULT_ALIASES.entrySet().stream()
+        Optional<BaseBlock> optionalBlockReferencedByAlias = this.getAliases(context.getActor()).entrySet().stream()
                 .filter(entry -> inputBlock.equalsIgnoreCase(entry.getKey()))
                 .findFirst()
                 .map(entry -> new DefaultBlockParser(WorldEdit.getInstance()).parseFromInput(entry.getValue() + inputProperties, context));
@@ -46,7 +50,7 @@ public class AliasBlockInputParser extends InputParser<BaseBlock> {
         DefaultBlockParser defaultBlockParser = new DefaultBlockParser(WorldEdit.getInstance());
         List<String> suggestions = new ArrayList<>(defaultBlockParser.getSuggestions(inputBlock + inputProperties, context).toList());
 
-        DEFAULT_ALIASES.entrySet().stream()
+        this.getAliases(context.getActor()).entrySet().stream()
                 .filter(entry -> StringUtils.startsWithIgnoreCase(entry.getKey(), inputBlock))
                 .forEach(entry -> {
                     if (inputBlock.equalsIgnoreCase(entry.getKey())) {
@@ -64,6 +68,21 @@ public class AliasBlockInputParser extends InputParser<BaseBlock> {
                 });
 
         return suggestions.stream();
+    }
+
+    private Map<String, String> getAliases(Actor actor) {
+        if (actor == null || !actor.isPlayer()) {
+            return DEFAULT_ALIASES;
+        }
+
+        Map<String, String> aliases = new HashMap<>(DEFAULT_ALIASES);
+        try {
+            this.repository.listByPlayer(actor.getUniqueId()).get()
+                    .forEach(blockAlias -> aliases.put(blockAlias.alias(), blockAlias.referenced()));
+        } catch (InterruptedException | ExecutionException e) {
+            throw new RuntimeException(e);
+        }
+        return aliases;
     }
 
     private record BlockAndProperties(String block, String properties) {

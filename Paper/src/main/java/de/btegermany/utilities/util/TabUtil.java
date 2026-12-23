@@ -2,6 +2,7 @@ package de.btegermany.utilities.util;
 
 import de.btegermany.utilities.util.worldedit.Converter;
 import org.bukkit.Material;
+import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -32,16 +33,16 @@ public class TabUtil {
      * block state bracket syntax (e.g. completing {@code stone_stairs[faci} to
      * {@code stone_stairs[facing=}), for use with block-ID arguments that support block states.
      */
-    public static List<String> getBlockPatternSuggestions(String arg, boolean hand) {
-        List<String> suggestions = new ArrayList<>(Converter.getBlockSuggestions(arg));
+    public static List<String> getBlockPatternSuggestions(String arg, boolean hand, Player player) {
+        List<String> suggestions = new ArrayList<>(Converter.getBlockSuggestions(arg, player));
         if (hand && !arg.contains("[") && "hand".startsWith(arg.toLowerCase())) {
             suggestions.add("hand");
         }
         return suggestions;
     }
 
-    public static List<String> getWallBlocks(String arg) {
-        return getBlockPatternSuggestions(arg, false).stream()
+    public static List<String> getWallBlocks(String arg, Player player) {
+        return getBlockPatternSuggestions(arg, false, player).stream()
                 .filter(block -> block.endsWith("_wall"))
                 .toList();
     }

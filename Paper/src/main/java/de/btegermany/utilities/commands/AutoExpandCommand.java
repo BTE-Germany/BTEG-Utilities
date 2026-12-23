@@ -541,7 +541,7 @@ public final class AutoExpandCommand implements TabExecutor {
     }
 
     @Override public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String alias, String @NotNull [] args) {
-        if (!sender.hasPermission("bteg.builder") || args.length != 1) return List.of();
+        if (!sender.hasPermission("bteg.builder") || !(sender instanceof Player player) || args.length != 1) return List.of();
 
         String current = args[args.length - 1];
         int comma = current.lastIndexOf(',');
@@ -551,7 +551,7 @@ public final class AutoExpandCommand implements TabExecutor {
         List<String> suggestions = new ArrayList<>();
         if ("auto".startsWith(partial.toLowerCase(Locale.ROOT))) suggestions.add(prefix + "auto");
         if (comma < 0 && "plot".startsWith(partial.toLowerCase(Locale.ROOT))) suggestions.add("plot");
-        suggestions.addAll(de.btegermany.utilities.util.TabUtil.getBlockPatternSuggestions(partial, true).stream()
+        suggestions.addAll(de.btegermany.utilities.util.TabUtil.getBlockPatternSuggestions(partial, true, player).stream()
                 .filter(suggestion -> !isAirSuggestion(suggestion, sender))
                 .map(suggestion -> prefix + suggestion).toList());
         return suggestions.stream().distinct().toList();

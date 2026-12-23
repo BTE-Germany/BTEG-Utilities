@@ -2,7 +2,9 @@ package de.btegermany.utilities.util.worldedit;
 
 
 import com.sk89q.worldedit.WorldEdit;
+import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldedit.extension.factory.BlockFactory;
+import com.sk89q.worldedit.extension.factory.parser.DefaultBlockParser;
 import com.sk89q.worldedit.extension.input.ParserContext;
 import com.sk89q.worldedit.world.block.BaseBlock;
 import com.sk89q.worldedit.world.block.BlockState;
@@ -22,31 +24,34 @@ public class Converter {
      * If there is a player it's recommended to use {@link #getBlockType(String pattern, Player player)}
      */
     public static BlockType getBlockType(String pattern) {
-        return getBlockFactory().parseFromInput(normalizeBrackets(pattern), getParserContext()).getBlockType();
+        return getBlockType(pattern, null);
     }
 
-    public static BlockType getBlockType(@NotNull String pattern, Player player){
-        if (pattern.equalsIgnoreCase("hand")) {
-            return BlockTypes.parse(player.getInventory().getItemInMainHand().getType().toString());
+    public static BlockType getBlockType(@NotNull String pattern, Player player) {
+        ParserContext parserContext = getParserContext();
+        if (player != null) {
+            if (pattern.equalsIgnoreCase("hand")) {
+                return BlockTypes.parse(player.getInventory().getItemInMainHand().getType().toString());
+            }
+            parserContext = getParserContextWithActor(player);
         }
-        return Converter.getBlockType(pattern);
+        return getBlockFactory().parseFromInput(normalizeBrackets(pattern), parserContext).getBlockType();
     }
 
     /**
      * Parses a block pattern, keeping any block states attached with the WorldEdit/FAWE bracket
      * syntax (e.g. {@code stone_stairs[facing=east,half=top]}), unlike {@link #getBlockType}
-     * which discards them. If there is a player it's recommended to use
-     * {@link #getBaseBlock(String pattern, Player player)}.
+     * which discards them.
      */
-    public static BaseBlock getBaseBlock(String pattern) {
-        return getBlockFactory().parseFromInput(normalizeBrackets(pattern), getParserContext());
-    }
-
     public static BaseBlock getBaseBlock(@NotNull String pattern, Player player) {
-        if (pattern.equalsIgnoreCase("hand")) {
-            return BlockTypes.parse(player.getInventory().getItemInMainHand().getType().toString()).getDefaultState().toBaseBlock();
+        ParserContext parserContext = getParserContext();
+        if (player != null) {
+            if (pattern.equalsIgnoreCase("hand")) {
+                return BlockTypes.parse(player.getInventory().getItemInMainHand().getType().toString()).getDefaultState().toBaseBlock();
+            }
+            parserContext = getParserContextWithActor(player);
         }
-        return Converter.getBaseBlock(pattern);
+        return getBlockFactory().parseFromInput(normalizeBrackets(pattern), parserContext);
     }
 
     /**
@@ -76,10 +81,28 @@ public class Converter {
      * well as the WorldEdit/FAWE block state bracket syntax (property keys and values), e.g.
      * suggesting {@code stone_stairs[facing=} for input {@code stone_stairs[faci}. Filters out
      * internal/non-placeable entries like {@code __reserved__} that WorldEdit's registry exposes
-     * but that aren't actual usable blocks.
+     * but that aren't actual usable blocks. Does not return player aliases.
      */
     public static List<String> getBlockSuggestions(String pattern) {
-        return getBlockFactory().getSuggestions(pattern, getParserContext()).stream()
+        return getBlockSuggestions(pattern, null);
+    }
+
+    /**
+     * Same as {@link #getBlockSuggestions(String)}, but returns player aliases too
+     */
+    public static List<String> getBlockSuggestions(String pattern, Player player) {
+        ParserContext parserContext = (player == null) ? getParserContext() : getParserContextWithActor(player);
+
+        return getBlockFactory().getSuggestions(pattern, parserContext).stream()
+                .filter(suggestion -> !suggestion.contains("__reserved__"))
+                .toList();
+    }
+
+    /**
+     * Same as {@link #getBlockSuggestions(String)}, but returns built-in block names only
+     */
+    public static List<String> getBlockSuggestionsDefault(String pattern) {
+        return new DefaultBlockParser(WorldEdit.getInstance()).getSuggestions(pattern, getParserContext())
                 .filter(suggestion -> !suggestion.contains("__reserved__"))
                 .toList();
     }
@@ -90,6 +113,12 @@ public class Converter {
             defaultParserContext.setRestricted(false);
         }
         return defaultParserContext;
+    }
+
+    private static ParserContext getParserContextWithActor(Player player) {
+        ParserContext parserContext = new ParserContext();
+        parserContext.setActor(BukkitAdapter.adapt(player));
+        return parserContext;
     }
 
     private static BlockFactory getBlockFactory() {

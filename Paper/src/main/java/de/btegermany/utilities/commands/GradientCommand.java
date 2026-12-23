@@ -138,7 +138,7 @@ public class GradientCommand implements TabExecutor {
         return blocks;
     }
 
-    private List<String> blockListSuggestions(String input) {
+    private List<String> blockListSuggestions(String input, Player player) {
         int bracketDepth = 0;
         int lastSeparator = -1;
         for (int i = 0; i < input.length(); i++) {
@@ -149,7 +149,7 @@ public class GradientCommand implements TabExecutor {
         }
         String prefix = input.substring(0, lastSeparator + 1);
         String partialBlock = input.substring(lastSeparator + 1);
-        List<String> suggestions = new ArrayList<>(TabUtil.getBlockPatternSuggestions(partialBlock, true));
+        List<String> suggestions = new ArrayList<>(TabUtil.getBlockPatternSuggestions(partialBlock, true, player));
         if ("#hotbar".startsWith(partialBlock.toLowerCase(Locale.ROOT))) suggestions.add("#hotbar");
         return suggestions.stream()
                 .map(suggestion -> prefix + suggestion)
@@ -356,10 +356,10 @@ public class GradientCommand implements TabExecutor {
 
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String[] args) {
-        if (!sender.hasPermission("bteg.builder")) return Collections.emptyList();
-        if (args.length == 1) return blockListSuggestions(args[0]);
+        if (!sender.hasPermission("bteg.builder") || !(sender instanceof Player player)) return Collections.emptyList();
+        if (args.length == 1) return blockListSuggestions(args[0], player);
         if (args.length == 2) {
-            List<String> suggestions = new ArrayList<>(blockListSuggestions(args[1]));
+            List<String> suggestions = new ArrayList<>(blockListSuggestions(args[1], player));
             suggestions.addAll(DIRECTIONS.stream().filter(d -> d.startsWith(args[1].toLowerCase(Locale.ROOT))).toList());
             return suggestions;
         }

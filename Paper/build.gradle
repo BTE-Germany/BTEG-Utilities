@@ -38,6 +38,8 @@ dependencies {
     compileOnly 'com.fastasyncworldedit:FastAsyncWorldEdit-Core:2.15.0'
     compileOnly 'com.fastasyncworldedit:FastAsyncWorldEdit-Bukkit:2.15.0'
     compileOnly 'me.clip:placeholderapi:2.12.2'
+    implementation 'co.aikar:acf-paper:0.5.1-SNAPSHOT'
+    implementation 'com.github.ben-manes.caffeine:caffeine:3.3.1'
 }
 
 

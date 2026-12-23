@@ -821,8 +821,8 @@ public class CurbCommand implements TabExecutor {
     /** Supplies marker suggestions for the first argument and supported curb materials for the second. */
     @Override
     public @Nullable List<String> onTabComplete(@NotNull CommandSender sender, @NotNull Command command, @NotNull String label, @NotNull String @NonNull [] args) {
-        if (!sender.hasPermission("bteg.builder")) return Collections.emptyList();
-        if (args.length == 1) return TabUtil.getBlockPatternSuggestions(args[0], true);
+        if (!sender.hasPermission("bteg.builder") || !(sender instanceof Player player)) return Collections.emptyList();
+        if (args.length == 1) return TabUtil.getBlockPatternSuggestions(args[0], true, player);
         if (args.length == 2) return getCurbMaterialSuggestions(args[1]);
         return Collections.emptyList();
     }
