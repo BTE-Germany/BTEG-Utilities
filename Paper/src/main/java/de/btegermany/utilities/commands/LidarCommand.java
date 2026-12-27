@@ -8,6 +8,7 @@ import com.sk89q.worldedit.regions.Region;
 import com.sk89q.worldedit.regions.RegionOperationException;
 
 import de.btegermany.utilities.BTEGUtilities;
+import de.btegermany.utilities.util.worldedit.SelectionEditSession;
 import de.btegermany.utilities.util.worldedit.WorldEditUtil;
 import org.bukkit.Material;
 import org.bukkit.World;
@@ -35,14 +36,16 @@ public class LidarCommand implements TabExecutor {
         }
 
         WorldEditUtil.findSelection(player, session -> {
-            this.lidar(player, session.region(), args);
+            this.lidar(player, session, args);
         });
 
         return true;
     }
 
-    private void lidar(@NotNull Player player, @NotNull Region region, String @NotNull [] args) {
+    private void lidar(@NotNull Player player, @NotNull SelectionEditSession session, String @NotNull [] args) {
         try {
+            Region region = session.region();
+            EditSession editSession = session.editSession();
             List<de.btegermany.utilities.util.Block> blocks = new ArrayList<>();
             World world = player.getWorld();
 
@@ -61,15 +64,15 @@ public class LidarCommand implements TabExecutor {
                 }
 
 
-            EditSession editSession = WorldEdit.getInstance().newEditSessionBuilder().world(region.getWorld()).maxBlocks(-1).build();
-            LocalSession localSession = WorldEdit.getInstance().getSessionManager().findByName(player.getName());
-            if (localSession == null || region.getWorld() == null) {
+            if (region.getWorld() == null) {
                 return;
             }
+            // Use the edit session that WorldEditUtil already bound to the player's LocalSession.
+            // EditSessionWithHistory remembers it for //undo when the command finishes.
+            editSession.setBlockChangeLimit(-1L);
             editSession.enableQueue();
             region.getWorld().regenerate(region,editSession);
             editSession.flushQueue();
-            localSession.remember(editSession);
             player.sendMessage(BTEGUtilities.PREFIX + "§lRegion regenerated");
             for (int i = region.getMinimumPoint().x(); i <= region.getMaximumPoint().x(); i++) {
                 for (int j = region.getMinimumPoint().y(); j <= region.getMaximumPoint().y(); j++) {
